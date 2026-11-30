@@ -99,6 +99,51 @@ describe("Redact_Test", () => {
     });
   });
 
+  it("merges partial overlaps so no part of either value remains visible", () => {
+    const text = "abcdefghij";
+    const detectors: Detector[] = [
+      {
+        name: "left",
+        detect: () => [
+          {
+            type: "EMAIL",
+            start: 0,
+            end: 6,
+            value: "abcdef",
+            confidence: 0.9,
+          },
+        ],
+      },
+      {
+        name: "right",
+        detect: () => [
+          {
+            type: "API_KEY",
+            start: 4,
+            end: 10,
+            value: "efghij",
+            confidence: 0.8,
+          },
+        ],
+      },
+    ];
+
+    const result = redact(text, detectors);
+
+    expect(result.redactedText).toBe("[[VEIL:EMAIL_1]]");
+    expect(result.redactedText).not.toContain("ghij");
+    expect(result.detections).toHaveLength(1);
+    expect(result.detections[0]).toMatchObject({
+      type: "EMAIL",
+      start: 0,
+      end: 10,
+      value: text,
+    });
+    expect(result.mapping).toEqual({
+      "[[VEIL:EMAIL_1]]": text,
+    });
+  });
+
   it("uses the earlier start when overlapping detections have equal lengths", () => {
     const detectors: Detector[] = [
       {
@@ -129,9 +174,9 @@ describe("Redact_Test", () => {
 
     const result = redact("abcdefg", detectors);
 
-    expect(result.redactedText).toBe("a[[VEIL:EMAIL_1]]fg");
+    expect(result.redactedText).toBe("a[[VEIL:EMAIL_1]]");
     expect(result.detections).toHaveLength(1);
-    expect(result.mapping).toEqual({ "[[VEIL:EMAIL_1]]": "bcde" });
+    expect(result.mapping).toEqual({ "[[VEIL:EMAIL_1]]": "bcdefg" });
   });
 
   it("uses detector order when overlapping detections have the same span", () => {

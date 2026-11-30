@@ -46,7 +46,7 @@ export function redact(
     }),
   );
 
-  candidates.sort((a, b) => {
+  const comparePriority = (a: Candidate, b: Candidate): number => {
     const isLiteralA = a.detection.type === "LITERAL" ? 1 : 0;
     const isLiteralB = b.detection.type === "LITERAL" ? 1 : 0;
     if (isLiteralA !== isLiteralB) return isLiteralB - isLiteralA;
@@ -57,21 +57,50 @@ export function redact(
     if (a.detection.start !== b.detection.start)
       return a.detection.start - b.detection.start;
     return a.originalOrder - b.originalOrder;
-  });
+  };
 
-  const prioritizedCandidates = [...candidates];
+  const candidatesByPosition = [...candidates].sort(
+    (a, b) =>
+      a.detection.start - b.detection.start ||
+      a.detection.end - b.detection.end ||
+      a.originalOrder - b.originalOrder,
+  );
 
-  const selectedCandidates: Candidate[] = [];
-  for (const cand of prioritizedCandidates) {
-    const { start, end } = cand.detection;
-    const hasOverlap = selectedCandidates.some(
-      ({ detection: sel }) => start < sel.end && sel.start < end,
-    );
+  type OverlapGroup = {
+    start: number;
+    end: number;
+    candidates: Candidate[];
+  };
 
-    if (!hasOverlap) {
-      selectedCandidates.push(cand);
+  const overlapGroups: OverlapGroup[] = [];
+  for (const candidate of candidatesByPosition) {
+    const { start, end } = candidate.detection;
+    const currentGroup = overlapGroups[overlapGroups.length - 1];
+
+    if (currentGroup === undefined || start >= currentGroup.end) {
+      overlapGroups.push({ start, end, candidates: [candidate] });
+    } else {
+      currentGroup.end = Math.max(currentGroup.end, end);
+      currentGroup.candidates.push(candidate);
     }
   }
+
+  const selectedCandidates = overlapGroups.map((group): Candidate => {
+    const winner = [...group.candidates].sort(comparePriority)[0];
+    if (winner === undefined) {
+      throw new Error("Overlap group must contain at least one detection");
+    }
+
+    return {
+      originalOrder: winner.originalOrder,
+      detection: {
+        ...winner.detection,
+        start: group.start,
+        end: group.end,
+        value: text.slice(group.start, group.end),
+      },
+    };
+  });
 
   const selectedInTextOrder = [...selectedCandidates].sort(
     (a, b) =>
