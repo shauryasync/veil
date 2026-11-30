@@ -53,7 +53,8 @@ export function validateVerhoeff(candidate: string): boolean {
   return state === 0;
 }
 
-const AADHAAR_REGEX = /(?<![A-Za-z0-9])[2-9]\d{11}(?![A-Za-z0-9])/g;
+const AADHAAR_REGEX =
+  /(?<![A-Za-z0-9])(?:[2-9]\d{11}|[2-9]\d{3} \d{4} \d{4})(?![A-Za-z0-9])/g;
 
 export const aadhaarDetector: Detector = {
   name: "aadhaar",
@@ -62,7 +63,8 @@ export const aadhaarDetector: Detector = {
 
     for (const match of text.matchAll(AADHAAR_REGEX)) {
       const value = match[0];
-      if (!validateVerhoeff(value)) continue;
+      const digitsOnlyValue = value.replace(/ /g, "");
+      if (!validateVerhoeff(digitsOnlyValue)) continue;
 
       detections.push({
         type: "AADHAAR",
