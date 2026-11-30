@@ -1,7 +1,7 @@
 import type { Detection, Detector } from "../types.js";
 
 const JWT_REGEX =
-  /(?<![A-Za-z0-9_.+/=-])(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?![A-Za-z0-9_.+/=-])/g;
+  /(?<![A-Za-z0-9_.+/-])(eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)(?![A-Za-z0-9_+/=-]|\.[A-Za-z0-9_-])/g;
 
 export const jwtDetector: Detector = {
   name: "jwt",

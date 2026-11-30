@@ -80,6 +80,26 @@ describe("JWT Detector (Phase 2.2)", () => {
   });
 
   describe("Boundaries", () => {
+    it("detects a JWT after an equals separator", () => {
+      const text = `?token=${validJwt1}`;
+      const results = jwtDetector.detect(text);
+
+      expect(results).toHaveLength(1);
+      expect(results[0]?.value).toBe(validJwt1);
+      expect(results[0]?.start).toBe(text.indexOf(validJwt1));
+      expect(results[0]?.end).toBe(text.indexOf(validJwt1) + validJwt1.length);
+    });
+
+    it("does not include sentence-ending punctuation after a JWT", () => {
+      const text = `Token: ${validJwt1}.`;
+      const results = jwtDetector.detect(text);
+
+      expect(results).toHaveLength(1);
+      expect(results[0]?.value).toBe(validJwt1);
+      expect(results[0]?.end).toBe(text.indexOf(validJwt1) + validJwt1.length);
+      expect(text.slice(results[0]?.start, results[0]?.end)).toBe(validJwt1);
+    });
+
     it("does not extract a JWT-shaped substring from a longer dotted sequence", () => {
       const text = `header.eyJhbGci.eyJwYXlsb2Fk.c2lnbmF0dXJl`;
       expect(jwtDetector.detect(text)).toHaveLength(0);
