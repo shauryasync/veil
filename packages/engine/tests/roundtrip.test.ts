@@ -3,7 +3,16 @@ import { emailDetector } from "../src/detectors/email.js";
 import { redact } from "../src/redact.js";
 import { restore } from "../src/restore.js";
 import { SessionMapping } from "../src/mapping.js";
+import corpus from "./fixtures/labeled-corpus.json" with { type: "json" };
 describe("Engine Round-Trip Tests", () => {
+  it("round-trips every labeled corpus sample using the default detectors", () => {
+    for (const sample of corpus.cases) {
+      const result = redact(sample.text);
+
+      expect(restore(result.redactedText, result.mapping)).toBe(sample.text);
+    }
+  });
+
   it("restores exact original string", () => {
     const input = "Send log to user@domain.com and ops@domain.com";
     const result = redact(input, [emailDetector]);

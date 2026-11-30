@@ -1,9 +1,8 @@
-export function restore(text: string, mapping: Record<string, string>): string {
-  //updated regex for accomodating placeholders like API_KEY
-  const placeholderPattern = /\[\[VEIL:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_\d+\]\]/g;
+import { PLACEHOLDER_REGEX } from "./placeholder-pattern.js";
 
+export function restore(text: string, mapping: Record<string, string>): string {
   return text.replace(
-    placeholderPattern,
+    PLACEHOLDER_REGEX,
     (placeholder) => mapping[placeholder] ?? placeholder,
   );
 }

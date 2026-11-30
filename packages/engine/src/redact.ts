@@ -1,6 +1,7 @@
 import type { Detection, Detector, RedactResult } from "./types.js";
 import { SessionMapping } from "./mapping.js";
 import { defaultDetectors } from "./default-detectors.js";
+import { PLACEHOLDER_REGEX } from "./placeholder-pattern.js";
 
 export function redact(
   text: string,
@@ -11,10 +12,8 @@ export function redact(
 
   function findLiteralPlaceholders(text: string): Detection[] {
     const detections: Detection[] = [];
-    const placeholderPattern =
-      /\[\[VEIL:[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*_\d+\]\]/g;
 
-    for (const match of text.matchAll(placeholderPattern)) {
+    for (const match of text.matchAll(PLACEHOLDER_REGEX)) {
       const value = match[0];
 
       detections.push({
