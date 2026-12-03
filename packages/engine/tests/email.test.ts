@@ -2,6 +2,32 @@ import { describe, it, expect } from "vitest";
 import { emailDetector } from "../src/detectors/email.js";
 
 describe("emailDetector", () => {
+  it("measures adversarial 1 MB inputs for the email regex", () => {
+    const oneMegabyteOfA = "a".repeat(1024 * 1024);
+    const repeatedAtDots = ("a@" + "a.".repeat(500_000)).slice(0, 1024 * 1024);
+
+    const measure = (input: string): number => {
+      const runs: number[] = [];
+      for (let run = 0; run < 5; run += 1) {
+        const start = performance.now();
+        emailDetector.detect(input);
+        runs.push(performance.now() - start);
+      }
+      runs.sort((left, right) => left - right);
+      return runs[Math.floor(runs.length / 2)] ?? 0;
+    };
+
+    const repeatedADuration = measure(oneMegabyteOfA);
+    const repeatedAtDotDuration = measure(repeatedAtDots);
+
+    console.log(
+      `Email regex baseline (median of 5 runs): 1 MB "a" = ${repeatedADuration.toFixed(2)} ms; 1 MB "a@a." pattern = ${repeatedAtDotDuration.toFixed(2)} ms`,
+    );
+
+    expect(repeatedADuration).toBeGreaterThanOrEqual(0);
+    expect(repeatedAtDotDuration).toBeGreaterThanOrEqual(0);
+  }, 120_000);
+
   it("detects standard valid emails with accurate field values", () => {
     const input = "Contact alex@example.com for info.";
     const result = emailDetector.detect(input);
