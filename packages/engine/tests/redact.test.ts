@@ -1,10 +1,78 @@
-import { redact } from "../src/redact.js";
+import {
+  applyDetections,
+  findDetections,
+  redact,
+} from "../src/redact.js";
 import { it, describe, expect } from "vitest";
 import { emailDetector } from "../src/detectors/email.js";
+import { phoneDetector } from "../src/detectors/phone.js";
 import { SessionMapping } from "../src/mapping.js";
 import type { Detector } from "../src/types.js";
 
 describe("Redact_Test", () => {
+  it("finds and resolves detections without replacing the input", () => {
+    const text = "abcdefghij";
+    const detectors: Detector[] = [
+      {
+        name: "left",
+        detect: () => [
+          {
+            type: "EMAIL",
+            start: 0,
+            end: 6,
+            value: "abcdef",
+            confidence: 0.9,
+          },
+        ],
+      },
+      {
+        name: "right",
+        detect: () => [
+          {
+            type: "API_KEY",
+            start: 4,
+            end: 10,
+            value: "efghij",
+            confidence: 0.8,
+          },
+        ],
+      },
+    ];
+
+    const detections = findDetections(text, detectors);
+
+    expect(detections).toHaveLength(1);
+    expect(detections[0]).toMatchObject({
+      type: "EMAIL",
+      start: 0,
+      end: 10,
+      value: text,
+    });
+    expect(text).toBe("abcdefghij");
+  });
+
+  it("applies only the selected detections and updates the mapping", () => {
+    const text = "Contact alex@example.com or +91 9044432123";
+    const detections = findDetections(text, [emailDetector, phoneDetector]);
+    const selected = detections.filter(({ type }) => type === "EMAIL");
+    const mapping = new SessionMapping();
+
+    const redactedText = applyDetections(text, selected, mapping);
+
+    expect(redactedText).toBe("Contact [[VEIL:EMAIL_1]] or +91 9044432123");
+    expect(mapping.getMapping()).toEqual({
+      "[[VEIL:EMAIL_1]]": "alex@example.com",
+    });
+  });
+
+  it("leaves text and mapping unchanged when no detections are selected", () => {
+    const text = "Contact alex@example.com";
+    const mapping = new SessionMapping();
+
+    expect(applyDetections(text, [], mapping)).toBe(text);
+    expect(mapping.getMapping()).toEqual({});
+  });
+
   it("keeps text unchanged when no detection happens", () => {
     const text = "Nothing sensitive here.";
     const result = redact(text, [emailDetector]);

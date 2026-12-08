@@ -3,11 +3,21 @@ import { SessionMapping } from "./mapping.js";
 import { defaultDetectors } from "./default-detectors.js";
 import { PLACEHOLDER_REGEX } from "./placeholder-pattern.js";
 
-export function redact(
+type Candidate = {
+  detection: Detection;
+  originalOrder: number;
+};
+
+type OverlapGroup = {
+  start: number;
+  end: number;
+  candidates: Candidate[];
+};
+
+export function findDetections(
   text: string,
   detectors: readonly Detector[] = defaultDetectors,
-  sessionMapping = new SessionMapping(),
-): RedactResult {
+): Detection[] {
   const detections: Detection[] = [];
 
   function findLiteralPlaceholders(text: string): Detection[] {
@@ -32,11 +42,6 @@ export function redact(
   for (const detector of detectors) {
     detections.push(...detector.detect(text));
   }
-
-  type Candidate = {
-    detection: Detection;
-    originalOrder: number;
-  };
 
   const candidates: Candidate[] = detections.map(
     (detection, originalOrder) => ({
@@ -64,12 +69,6 @@ export function redact(
       a.detection.end - b.detection.end ||
       a.originalOrder - b.originalOrder,
   );
-
-  type OverlapGroup = {
-    start: number;
-    end: number;
-    candidates: Candidate[];
-  };
 
   const overlapGroups: OverlapGroup[] = [];
   for (const candidate of candidatesByPosition) {
@@ -107,8 +106,16 @@ export function redact(
       a.originalOrder - b.originalOrder,
   );
 
-  const replacements = selectedInTextOrder
-    .map(({ detection }) => ({
+  return selectedInTextOrder.map(({ detection }) => detection);
+}
+
+export function applyDetections(
+  text: string,
+  selected: readonly Detection[],
+  sessionMapping: SessionMapping,
+): string {
+  const replacements = selected
+    .map((detection) => ({
       detection,
       placeholder: sessionMapping.getOrCreatePlaceholder(
         detection.value,
@@ -126,9 +133,20 @@ export function redact(
       redactedText.slice(detection.end);
   }
 
+  return redactedText;
+}
+
+export function redact(
+  text: string,
+  detectors: readonly Detector[] = defaultDetectors,
+  sessionMapping = new SessionMapping(),
+): RedactResult {
+  const detections = findDetections(text, detectors);
+  const redactedText = applyDetections(text, detections, sessionMapping);
+
   return {
     redactedText,
-    detections: selectedInTextOrder.map(({ detection }) => detection),
+    detections,
     mapping: sessionMapping.getMapping(),
   };
 }
