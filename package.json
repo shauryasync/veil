@@ -2,9 +2,15 @@
   "name": "vault",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "private": true,
+  "workspaces": [
+    "apps/web",
+    "packages/engine"
+  ],
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "npm run dev --workspace @veil/web",
+    "build": "npm run build --workspace @veil/web",
+    "test": "npm run test --workspace @veil/engine"
   },
   "keywords": [],
   "author": "",
